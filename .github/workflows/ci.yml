@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: ./build/package.ps1 -Version "0.0.0-ci.${{ github.run_number }}" -AllowMissingHelper
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: orbit-ci-${{ github.run_number }}
           path: out/dist/
