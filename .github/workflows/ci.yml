@@ -35,9 +35,9 @@ jobs:
           dotnet test --solution Orbit.slnx -c Release --no-build
           if ($LASTEXITCODE -ne 0) { throw "tests failed" }
 
-      - name: Package (installer smoke test)
+      - name: Package (installer + portable zip, same as a release)
         shell: pwsh
-        run: ./build/package.ps1 -Version "0.0.0-ci.${{ github.run_number }}" -AllowMissingHelper
+        run: ./build/package.ps1 -Version "0.0.0-ci.${{ github.run_number }}"
 
       - uses: actions/upload-artifact@v7
         with:

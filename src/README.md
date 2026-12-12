@@ -1,13 +1,20 @@
 # src/
 
-Home of the Windows helper app (C# / .NET): global shortcut and held right-click
-capture, the on-screen wheel window, and the tray icon.
+| Project | What it is |
+| --- | --- |
+| `Orbit.Helper/` | **Orbit.exe**, the Windows helper: tray icon, start with Windows, global held key / held right click, the wheel window, shortcuts into Premiere Pro (SendInput), and the loopback bridge (`ws://127.0.0.1:52741/orbit`) the Premiere panel connects to. Runs on macOS/Linux too with mock input, so the UI can be developed there. |
+| `Orbit.Core/` | Platform-independent parts with unit tests: shortcut parsing, wheel geometry, settings file and layouts, effect preset (`.prfpset`) parsing, JSON-RPC. |
+| `Orbit.Beats/` | Beat, bar and onset detection plus marker planning for the beat marker feature (pure C#). See `docs/beat-markers.md`. |
+| `Orbit.Beats.Cli/` | `orbit-beats`, a command line tool to try the analysis on any song without Premiere. |
 
-- `Orbit.Beats/`: beat, bar and onset detection plus marker planning for the beat
-  marker feature (pure C#, runs on Windows and macOS). See `docs/beat-markers.md`.
-- `Orbit.Beats.Cli/`: `orbit-beats`, a command line tool to try the analysis on any
-  song without Premiere (prints markers, writes a click track to check timing).
+How the helper works, the settings file format and the Windows test list: `docs/orbit-uygulamasi.md`.
 
-The helper app itself is not here yet. The release workflow expects the helper project at
-`src/Orbit.Helper/Orbit.Helper.csproj` (change `HELPER_PROJECT` in
-`.github/workflows/release.yml` if it ends up elsewhere).
+Run it during development (macOS/Linux: mock mode, the wheel opens with "Tekerleği dene"):
+
+```bash
+dotnet run --project src/Orbit.Helper
+dotnet run --project src/Orbit.Helper -- --demo-wheel --layout 2   # open the wheel by itself
+```
+
+The release workflow publishes `src/Orbit.Helper/Orbit.Helper.csproj` as a self-contained
+single `Orbit.exe` (see `build/package.ps1`).
