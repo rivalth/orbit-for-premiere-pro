@@ -18,9 +18,9 @@ jobs:
     name: Build and package (Windows)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
 
@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: ./build/package.ps1 -Version "0.0.0-ci.${{ github.run_number }}" -AllowMissingHelper
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: orbit-ci-${{ github.run_number }}
           path: out/dist/
