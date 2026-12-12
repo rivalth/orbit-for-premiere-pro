@@ -6,7 +6,7 @@ using Orbit.Spikes.Core;
 namespace Orbit.Spikes.Bridge;
 
 /// <summary>Console commands that drive the UXP plugin (Spike 2 probes).</summary>
-public sealed class Repl(PluginSession session, BridgeLog log, BeatService beats)
+public sealed class Repl(PluginSession session, BridgeLog log, BeatService beats, PresetLibrary presets)
 {
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
@@ -26,6 +26,12 @@ public sealed class Repl(PluginSession session, BridgeLog log, BeatService beats
           frame                     export the frame at the playhead as PNG, without a dialog
           selection                 selected clips: media path, start, in point, speed (for beat markers)
           beats <file>              analyse a song locally (no Premiere needed) and print tempo + first markers
+          presets [filter]          list effect presets from Premiere's preset file
+          presetinfo <name>         show what a preset contains and what cannot be applied
+          preset <name>             apply an effect preset to the selected video clip(s)
+          presetfile <path>         read presets from another .prfpset (e.g. an exported one)
+          pin <name> / unpin <name> add / remove a preset on the wheel's "Presetler" layout
+          pins                      list the pinned presets
           raw <method> [json]       send any method to the plugin
           quit
         """;
@@ -88,6 +94,28 @@ public sealed class Repl(PluginSession session, BridgeLog log, BeatService beats
                 foreach (var m in markers.Take(16)) Console.WriteLine($"  {(double)m!["t"]!,9:0.000}  {m["name"]}");
                 break;
             }
+            case "presets": ListPresets(rest); break;
+            case "presetinfo": ShowPreset(presets.Get(Require(rest, "preset name"))); break;
+            case "preset": await presets.ApplyAsync(session, Require(rest, "preset name")); break;
+            case "presetfile": presets.UseFile(Require(rest, "path").Trim('"')); ListPresets(""); break;
+            case "pins": ShowPins(); break;
+            case "pin":
+            {
+                var preset = presets.Get(Require(rest, "preset name"));
+                var pins = SpikeFiles.ReadPinned().ToList();
+                if (!pins.Contains(preset.FullName, StringComparer.OrdinalIgnoreCase)) pins.Add(preset.FullName);
+                if (pins.Count > 12) log.Warn("Only the first 12 pinned presets fit on the wheel.");
+                SpikeFiles.WritePinned(pins);
+                ShowPins();
+                break;
+            }
+            case "unpin":
+            {
+                var name = Require(rest, "preset name");
+                SpikeFiles.WritePinned(SpikeFiles.ReadPinned().Where(p => !p.Equals(name, StringComparison.OrdinalIgnoreCase) && !p.EndsWith("/" + name, StringComparison.OrdinalIgnoreCase)));
+                ShowPins();
+                break;
+            }
             case "raw":
             {
                 var space = rest.IndexOf(' ');
@@ -121,6 +149,41 @@ public sealed class Repl(PluginSession session, BridgeLog log, BeatService beats
         var path = Path.Combine(Path.GetTempPath(), $"orbit-{name}-{DateTime.Now:yyyyMMdd-HHmmss}.json");
         await File.WriteAllTextAsync(path, result.ToJsonString(Pretty));
         log.Good($"Saved full {name} list to {path}");
+    }
+
+    private void ListPresets(string filter)
+    {
+        var all = presets.All;
+        var shown = all.Where(p => filter.Length == 0 || p.FullName.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+        foreach (var p in shown)
+        {
+            var unsupported = p.Components.Sum(c => c.UnsupportedCount);
+            Console.WriteLine($"  {p.FullName}  [{string.Join(" + ", p.Components.Select(c => c.DisplayName))}]{(unsupported > 0 ? $"  ({unsupported} value(s) cannot be applied)" : "")}");
+        }
+        log.Info($"{shown.Count} of {all.Count} preset(s) from {presets.FilePath}");
+    }
+
+    private static void ShowPreset(EffectPreset p)
+    {
+        Console.WriteLine($"{p.FullName}");
+        foreach (var c in p.Components)
+        {
+            Console.WriteLine($"  {c.DisplayName} ({c.MatchName}){(c.Intrinsic ? " [built-in, edited in place]" : "")}");
+            foreach (var x in c.Params.Where(x => x.Value is not null || x.Unsupported is not null))
+            {
+                var name = x.Name.Trim().Length > 0 ? x.Name.Trim() : $"#{x.Index}";
+                var detail = x.Unsupported is not null ? $"NOT APPLIED: {x.Unsupported}"
+                    : x.IsAnimated ? $"{x.Keyframes.Count} keyframes" : x.Value!.ToString();
+                Console.WriteLine($"    {name} = {detail}");
+            }
+        }
+        foreach (var w in p.Warnings) Console.WriteLine($"  ! {w}");
+    }
+
+    private void ShowPins()
+    {
+        var pins = SpikeFiles.ReadPinned();
+        log.Info(pins.Count == 0 ? "No presets pinned. Use 'pin <name>'." : $"Pinned ({SpikeFiles.PinnedPresetsFile}): {string.Join(", ", pins)}");
     }
 
     private static string Require(string value, string what) =>
