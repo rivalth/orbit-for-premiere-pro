@@ -28,6 +28,16 @@ public static class PanelInstaller
         }
     }
 
+    /// <summary>The unpacked panel's manifest.json next to Orbit.exe (for UXP Developer Tool), or null.</summary>
+    public static string? UnpackedManifest
+    {
+        get
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "panel", "manifest.json");
+            return File.Exists(path) ? path : null;
+        }
+    }
+
     /// <summary>UnifiedPluginInstallerAgent.exe, installed with the Creative Cloud desktop app.</summary>
     public static string? AgentPath
     {

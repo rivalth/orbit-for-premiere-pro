@@ -171,13 +171,25 @@ public sealed class SettingsWindow : Window
         _installButton.Click += async (_, _) => await InstallPanelAsync();
         var check = new Button { Content = "Kurulu mu?" };
         check.Click += async (_, _) => await CheckPanelAsync();
+        var manifest = new Button { Content = "Manifest klasörünü aç" };
+        manifest.Click += (_, _) =>
+        {
+            if (PanelInstaller.UnpackedManifest is { } m) Shell.Reveal(m);
+            else
+            {
+                _install.Foreground = Brushes.Salmon;
+                _install.Text = "Açılmış panel klasörü bulunamadı. Orbit'i son kurulum sihirbazıyla yeniden kurun ya da sürüm sayfasındaki Orbit-panel zip dosyasını kullanın.";
+            }
+        };
         return Stack(
             _connection,
             _bridgeError,
             Header("Panel kurulumu"),
             Note("Panel, Creative Cloud masaüstü uygulamasının eklenti yükleyicisiyle kurulur. Kurulduktan sonra " +
                  "Premiere'i yeniden başlatın ve Window > UXP Plugins > Orbit menüsünden açın (Premiere Pro 25.6 veya üstü gerekir)."),
-            Row(_installButton, check),
+            Row(_installButton, check, manifest),
+            Note("Creative Cloud ile kurulmuyorsa: UXP Developer Tool > Add Plugin ile 'Manifest klasörünü aç'ın gösterdiği manifest.json'u seçip Load deyin " +
+                 "(Premiere'de Settings > Plugins > Enable developer mode açık olmalı)."),
             _install,
             Header("Eşleştirme kodu"),
             _code,

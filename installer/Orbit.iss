@@ -7,6 +7,7 @@
 ; SourceDir must contain:
 ;   helper\Orbit.exe        (published .NET helper, plus any side files)
 ;   plugin\Orbit.ccx        (optional, the packaged UXP plugin)
+;   panel\manifest.json     (optional, the same plugin unpacked for UXP Developer Tool)
 
 #ifndef AppVersion
   #define AppVersion "0.0.0-dev"
@@ -74,6 +75,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#SourceDir}\helper\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceDir}\plugin\Orbit.ccx"; DestDir: "{app}\plugin"; Flags: ignoreversion skipifsourcedoesntexist
+; Unpacked panel: UXP Developer Tool > Add Plugin > {app}\panel\manifest.json
+Source: "{#SourceDir}\panel\*"; DestDir: "{app}\panel"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
