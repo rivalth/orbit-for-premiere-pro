@@ -1,4 +1,4 @@
-// Orbit Spike panel (Spike 1 + Spike 2).
+// Orbit Spike panel (Spike 1 + Spike 2). Beat markers live in beats.js.
 //
 // Spike 1: connect to the helper's local WebSocket, pair, send heartbeats so the
 //          helper can see whether the plugin keeps running with the panel closed.
@@ -67,10 +67,20 @@ function notify(method, params) {
   if (paired) send({ jsonrpc: "2.0", method, params });
 }
 
-function request(method, params) {
+function request(method, params, timeoutMs = 0) {
+  if (!socket || socket.readyState !== 1) return Promise.reject(new Error("Yardımcı uygulamaya bağlı değil"));
   const id = nextId++;
   send({ jsonrpc: "2.0", id, method, params });
-  return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    if (timeoutMs > 0) {
+      setTimeout(() => {
+        if (!pending.has(id)) return;
+        pending.delete(id);
+        reject(new Error(`${method}: ${Math.round(timeoutMs / 1000)} sn içinde yanıt gelmedi`));
+      }, timeoutMs);
+    }
+  });
 }
 
 function connect() {
@@ -519,6 +529,12 @@ function wireUi() {
     });
     document.querySelectorAll("button[data-probe]").forEach((b) =>
       b.addEventListener("click", () => runFromButton(b.dataset.probe))
+    );
+    document.querySelectorAll("button.tab").forEach((b) =>
+      b.addEventListener("click", () => {
+        document.querySelectorAll("button.tab").forEach((t) => t.classList.toggle("active", t === b));
+        document.querySelectorAll(".tabpage").forEach((page) => page.classList.toggle("hidden", page.id !== `tab-${b.dataset.tab}`));
+      })
     );
   }
 }

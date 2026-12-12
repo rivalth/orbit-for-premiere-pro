@@ -27,29 +27,27 @@ jobs:
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
 
-      - name: Build and test (when code exists)
+      - name: Build and test
         shell: pwsh
         run: |
-          $sln = Get-ChildItem -Path . -Filter *.sln* -Recurse -Depth 2 | Select-Object -First 1
-          if ($sln) {
-            dotnet build $sln.FullName -c Release
-            dotnet test --solution $sln.FullName -c Release --no-build
-          } else {
-            Write-Host "No solution file yet; skipping build and tests."
-          }
+          dotnet build Orbit.slnx -c Release
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+          dotnet test --solution Orbit.slnx -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { throw "tests failed" }
 
       - name: Publish technical spikes (Windows test build)
         shell: pwsh
         run: |
           $out = "out/spikes"
-          foreach ($p in "Orbit.Spikes.Wheel", "Orbit.Spikes.Bridge") {
-            dotnet publish "spikes/$p" -c Release -r win-x64 --self-contained true `
+          foreach ($p in "spikes/Orbit.Spikes.Wheel", "spikes/Orbit.Spikes.Bridge", "src/Orbit.Beats.Cli") {
+            dotnet publish $p -c Release -r win-x64 --self-contained true `
               -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $out
             if ($LASTEXITCODE -ne 0) { throw "publish $p failed" }
           }
           Get-ChildItem $out -Filter *.pdb | Remove-Item
           Copy-Item spikes/uxp-plugin "$out/uxp-plugin" -Recurse
           Copy-Item spikes/README.md "$out/README.md"
+          Copy-Item docs/beat-markers.md "$out/beat-markers.md"
 
       - uses: actions/upload-artifact@v4
         with:

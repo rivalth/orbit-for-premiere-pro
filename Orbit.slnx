@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Orbit.Beats/Orbit.Beats.csproj" />
+    <Project Path="src/Orbit.Beats.Cli/Orbit.Beats.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Orbit.Beats.Tests/Orbit.Beats.Tests.csproj" />
+  </Folder>
+  <Folder Name="/spikes/">
+    <Project Path="spikes/Orbit.Spikes.Bridge/Orbit.Spikes.Bridge.csproj" />
+    <Project Path="spikes/Orbit.Spikes.Core/Orbit.Spikes.Core.csproj" />
+    <Project Path="spikes/Orbit.Spikes.Tests/Orbit.Spikes.Tests.csproj" />
+    <Project Path="spikes/Orbit.Spikes.Wheel/Orbit.Spikes.Wheel.csproj" />
+  </Folder>
+</Solution>

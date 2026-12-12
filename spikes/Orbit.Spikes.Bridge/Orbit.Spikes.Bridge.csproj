@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Orbit.Spikes.Core\Orbit.Spikes.Core.csproj" />
+    <ProjectReference Include="..\..\src\Orbit.Beats\Orbit.Beats.csproj" />
   </ItemGroup>
 </Project>

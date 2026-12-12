@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Orbit.Beats.Service;
 using Orbit.Spikes.Core;
 
 namespace Orbit.Spikes.Bridge;
@@ -13,7 +14,7 @@ namespace Orbit.Spikes.Bridge;
 /// Holds the (single) connected UXP plugin, does pairing, tracks heartbeats
 /// and lets the console send JSON-RPC requests to the plugin.
 /// </summary>
-public sealed class PluginSession(BridgeLog log, bool requirePairing)
+public sealed class PluginSession(BridgeLog log, bool requirePairing, BeatService beats)
 {
     private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonRpc.Message>> _pending = new();
     private readonly HashSet<string> _tokens = [];
@@ -83,6 +84,11 @@ public sealed class PluginSession(BridgeLog log, bool requirePairing)
                 if (msg.Kind == JsonRpc.Kind.Request) await SendRawAsync(JsonRpc.Error(msg.Id, -32001, "not paired"), ct);
                 return;
 
+            case JsonRpc.Kind.Request when msg.Method == "beats.plan":
+                // Analysis can take a few seconds: answer from a background task so heartbeats keep flowing.
+                _ = Task.Run(() => HandleBeatsAsync(msg, ct), ct);
+                return;
+
             case JsonRpc.Kind.Notification when msg.Method == "heartbeat":
                 OnHeartbeat(msg.Params);
                 return;
@@ -146,6 +152,25 @@ public sealed class PluginSession(BridgeLog log, bool requirePairing)
             ["token"] = token,
             ["heartbeatSeconds"] = 2,
         }), ct);
+    }
+
+    private async Task HandleBeatsAsync(JsonRpc.Message msg, CancellationToken ct)
+    {
+        var path = (string?)msg.Params?["mediaPath"];
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            var result = await beats.HandleAsync(msg.Params, ct);
+            var a = result?["analysis"];
+            log.Good($"beats.plan {Path.GetFileName(path)}: {(double?)a?["bpm"]} BPM, {result?["markers"]?.AsArray().Count} markers, " +
+                     $"{(bool?)a?["cached"] switch { true => "cached", _ => $"decode {(long?)a?["decodeMs"]} ms + analysis {(long?)a?["analysisMs"]} ms" }}, total {sw.ElapsedMilliseconds} ms");
+            await SendRawAsync(JsonRpc.Result(msg.Id, result), ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.Error($"beats.plan {path}: {ex.Message}");
+            await SendRawAsync(JsonRpc.Error(msg.Id, -32002, ex.Message), ct);
+        }
     }
 
     private void OnHeartbeat(JsonNode? p)

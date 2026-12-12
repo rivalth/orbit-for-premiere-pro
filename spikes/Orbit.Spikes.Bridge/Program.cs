@@ -3,6 +3,7 @@
 //   1. Can a UXP plugin open ws://127.0.0.1:<port> at all (Windows and Mac)?
 //   2. Does the plugin keep running (heartbeats keep coming) when its panel is closed?
 //   3. Which Premiere DOM calls work (driven from the console below)?
+// It also answers "beats.plan" requests from the panel (beat markers, see src/Orbit.Beats).
 //
 // Run:  dotnet run --project spikes/Orbit.Spikes.Bridge [-- --port 52741 --no-pairing]
 
@@ -10,6 +11,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Orbit.Beats.Service;
 using Orbit.Spikes.Bridge;
 using Orbit.Spikes.Core;
 
@@ -22,7 +24,8 @@ for (var i = 0; i < args.Length; i++)
 }
 
 var log = new BridgeLog();
-var session = new PluginSession(log, requirePairing);
+var beats = new BeatService();
+var session = new PluginSession(log, requirePairing, beats);
 
 var builder = WebApplication.CreateSlimBuilder();
 builder.Logging.ClearProviders();
@@ -66,6 +69,6 @@ log.Info($"Log file: {log.FilePath}");
 log.Info("Type 'help' for commands.");
 
 _ = Task.Run(() => session.WatchHeartbeatsAsync(app.Lifetime.ApplicationStopping));
-await new Repl(session, log).RunAsync(app.Lifetime.ApplicationStopping);
+await new Repl(session, log, beats).RunAsync(app.Lifetime.ApplicationStopping);
 await app.StopAsync();
 return 0;

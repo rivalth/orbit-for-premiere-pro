@@ -37,6 +37,8 @@ Scroll to switch between layouts. Press `Esc` or release in the center to cancel
 - Markers, in/out points, export frame
 - Picture-in-picture grid layouts
 - Apply an effect or transition at the playhead
+- Beat markers: analyse the music clip and drop markers on every beat, bar or hit,
+  with live control over frequency, offset, sensitivity, tempo and range
 
 **Your effects, one flick away**
 - Pin any installed effect to the wheel, third-party plugins included

@@ -1,11 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Orbit.Beats.Service;
 using Orbit.Spikes.Core;
 
 namespace Orbit.Spikes.Bridge;
 
 /// <summary>Console commands that drive the UXP plugin (Spike 2 probes).</summary>
-public sealed class Repl(PluginSession session, BridgeLog log)
+public sealed class Repl(PluginSession session, BridgeLog log, BeatService beats)
 {
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
@@ -24,6 +25,7 @@ public sealed class Repl(PluginSession session, BridgeLog log)
           pip <tl|tr|bl|br|reset>   picture-in-picture: scale 50% and move the selected clip to a corner
           frame                     export the frame at the playhead as PNG, without a dialog
           selection                 selected clips: media path, start, in point, speed (for beat markers)
+          beats <file>              analyse a song locally (no Premiere needed) and print tempo + first markers
           raw <method> [json]       send any method to the plugin
           quit
         """;
@@ -76,6 +78,16 @@ public sealed class Repl(PluginSession session, BridgeLog log)
             case "pip": await Call("pip.apply", new JsonObject { ["corner"] = rest.Length > 0 ? rest : "tr" }); break;
             case "frame": await Call("export.frame", timeoutSeconds: 60); break;
             case "selection": await Call("selection.info"); break;
+            case "beats":
+            {
+                var request = new JsonObject { ["mediaPath"] = Require(rest.Trim('"'), "file path") };
+                var result = await beats.HandleAsync(request, CancellationToken.None);
+                var a = result!["analysis"]!;
+                var markers = result["markers"]!.AsArray();
+                log.Good($"{a["bpm"]} BPM (confidence {a["tempoConfidence"]}), {a["beatCount"]} beats, {markers.Count} markers, decoder {a["decoder"]}, decode {a["decodeMs"]} ms, analysis {a["analysisMs"]} ms");
+                foreach (var m in markers.Take(16)) Console.WriteLine($"  {(double)m!["t"]!,9:0.000}  {m["name"]}");
+                break;
+            }
             case "raw":
             {
                 var space = rest.IndexOf(' ');
