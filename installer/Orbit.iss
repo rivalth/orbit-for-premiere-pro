@@ -1,0 +1,82 @@
+; Inno Setup script for Orbit for Premiere Pro (Windows installer).
+;
+; Built by .github/workflows/release.yml. To build locally on Windows:
+;   iscc /DAppVersion=0.1.0 /DSourceDir=..\out\stage installer\Orbit.iss
+;
+; SourceDir must contain:
+;   helper\Orbit.exe        (published .NET helper, plus any side files)
+;   plugin\Orbit.ccx        (optional, the packaged UXP plugin)
+
+#ifndef AppVersion
+  #define AppVersion "0.0.0-dev"
+#endif
+#ifndef SourceDir
+  #define SourceDir "..\out\stage"
+#endif
+#ifndef OutputDir
+  #define OutputDir "..\out\dist"
+#endif
+
+#define AppName "Orbit for Premiere Pro"
+#define AppExe "Orbit.exe"
+#define AppPublisher "Orbit for Premiere Pro contributors"
+#define AppUrl "https://github.com/rivalth/orbit-for-premiere-pro"
+
+[Setup]
+; Never change AppId: it lets upgrades replace older installs.
+AppId={{C701C760-B77B-47AC-92E6-C45E7D873B1E}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion}
+AppPublisher={#AppPublisher}
+AppPublisherURL={#AppUrl}
+AppSupportURL={#AppUrl}/issues
+AppUpdatesURL={#AppUrl}/releases
+; Per-user install, no admin prompt. Users may still choose "all users".
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+DefaultDirName={autopf}\Orbit
+DefaultGroupName={#AppName}
+DisableProgramGroupPage=yes
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+LicenseFile=..\LICENSE
+OutputDir={#OutputDir}
+OutputBaseFilename=OrbitSetup-{#AppVersion}-win-x64
+UninstallDisplayIcon={app}\{#AppExe}
+UninstallDisplayName={#AppName}
+; Close a running helper before upgrading, restart it afterwards.
+CloseApplications=yes
+RestartApplications=yes
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+; SetupIconFile=..\assets\orbit.ico   (enable once an icon exists)
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
+
+[Tasks]
+Name: "autostart"; Description: "Start Orbit when I sign in to Windows"; GroupDescription: "Startup:"
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "{#SourceDir}\helper\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\plugin\Orbit.ccx"; DestDir: "{app}\plugin"; Flags: ignoreversion skipifsourcedoesntexist
+
+[Icons]
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Orbit"; ValueData: """{app}\{#AppExe}"" --tray"; Flags: uninsdeletevalue; Tasks: autostart
+
+[Run]
+; Opening the .ccx hands it to Creative Cloud, which installs the UXP plugin.
+Filename: "{app}\plugin\Orbit.ccx"; Description: "Install the Premiere Pro panel (opens Creative Cloud)"; Flags: shellexec postinstall skipifsilent skipifdoesntexist
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{cmd}"; Parameters: "/C taskkill /IM {#AppExe} /F"; Flags: runhidden; RunOnceId: "KillOrbit"

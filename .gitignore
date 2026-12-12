@@ -1,0 +1,27 @@
+# Build output
+bin/
+obj/
+out/
+dist/
+publish/
+*.ccx
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+*.rsuser
+.vscode/*
+!.vscode/extensions.json
+
+# NuGet
+*.nupkg
+packages/
+
+# Node (UXP plugin tooling)
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db

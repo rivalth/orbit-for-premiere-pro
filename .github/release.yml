@@ -1,0 +1,9 @@
+# Groups auto-generated release notes by pull request label.
+changelog:
+  categories:
+    - title: New features
+      labels: [feature, enhancement]
+    - title: Bug fixes
+      labels: [bug]
+    - title: Other changes
+      labels: ["*"]
