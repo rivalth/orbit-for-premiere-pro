@@ -160,13 +160,25 @@ public sealed class SettingsWindow : Window
 
     // ------------------------------------------------------------------ Premiere paneli
 
+    private readonly TextBlock _install = new() { TextWrapping = TextWrapping.Wrap };
+    private Button _installButton = null!;
+
     private Control BuildPanel()
     {
         var reset = new Button { Content = "Eşleştirmeleri sıfırla" };
         reset.Click += (_, _) => _host.Session.ResetPairing();
+        _installButton = new Button { Content = "Paneli Premiere'e kur" };
+        _installButton.Click += async (_, _) => await InstallPanelAsync();
+        var check = new Button { Content = "Kurulu mu?" };
+        check.Click += async (_, _) => await CheckPanelAsync();
         return Stack(
             _connection,
             _bridgeError,
+            Header("Panel kurulumu"),
+            Note("Panel, Creative Cloud masaüstü uygulamasının eklenti yükleyicisiyle kurulur. Kurulduktan sonra " +
+                 "Premiere'i yeniden başlatın ve Window > UXP Plugins > Orbit menüsünden açın (Premiere Pro 25.6 veya üstü gerekir)."),
+            Row(_installButton, check),
+            _install,
             Header("Eşleştirme kodu"),
             _code,
             Note("Premiere'de Pencere > UXP Eklentileri > Orbit panelini açın, bu kodu yazıp Bağlan'a basın. " +
@@ -175,6 +187,36 @@ public sealed class SettingsWindow : Window
             Note("Kesme, marker, in/out gibi araçlar Premiere'in kendi kısayollarıyla çalışır ve panel gerektirmez. " +
                  "Efekt presetleri, resim içinde resim (PiP) ve ritim marker'ları kısayolu olmayan işlemlerdir; bunlar panel üzerinden çalışır."),
             Row(reset));
+    }
+
+    private async Task InstallPanelAsync()
+    {
+        _installButton.IsEnabled = false;
+        _install.Foreground = Brushes.LightGray;
+        _install.Text = "Kuruluyor… (Creative Cloud yönetici izni isteyebilir)";
+        try
+        {
+            var r = await Task.Run(() => PanelInstaller.InstallAsync(_host.Log));
+            _install.Text = r.Message;
+            _install.Foreground = r.Ok ? Brushes.LightGreen : Brushes.Salmon;
+        }
+        finally
+        {
+            _installButton.IsEnabled = true;
+        }
+    }
+
+    private async Task CheckPanelAsync()
+    {
+        _install.Foreground = Brushes.LightGray;
+        _install.Text = "Denetleniyor…";
+        var installed = await Task.Run(() => PanelInstaller.IsInstalledAsync(_host.Log));
+        (_install.Text, _install.Foreground) = installed switch
+        {
+            true => ("Orbit paneli Creative Cloud'da kurulu görünüyor. Premiere'de Window > UXP Plugins > Orbit.", Brushes.LightGreen),
+            false => ("Orbit paneli kurulu değil. 'Paneli Premiere'e kur' düğmesine basın.", Brushes.Orange),
+            null => ("Denetlenemedi: Creative Cloud masaüstü uygulaması bulunamadı ya da yanıt vermedi (ayrıntı Günlük sekmesinde).", Brushes.Salmon),
+        };
     }
 
     private void RefreshConnection()

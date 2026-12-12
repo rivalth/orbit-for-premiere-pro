@@ -1,4 +1,5 @@
 using Avalonia;
+using Orbit.Helper.Platform;
 
 namespace Orbit.Helper;
 
@@ -27,6 +28,10 @@ internal static class Program
     public static int Main(string[] args)
     {
         Args = args;
+        // Installer's last page: install the Premiere panel, report the result, exit.
+        // Runs beside a running Orbit, so it comes before the single-instance check.
+        if (args.Contains("--install-panel")) return InstallPanel();
+
         using var mutex = new Mutex(initiallyOwned: true, MutexName, out var first);
         if (!first)
         {
@@ -46,6 +51,24 @@ internal static class Program
             .UsePlatformDetect()
             .LogToTrace()
             .StartWithClassicDesktopLifetime(args);
+    }
+
+    private static int InstallPanel()
+    {
+        var log = new OrbitLog();
+        var result = PanelInstaller.InstallAsync(log).GetAwaiter().GetResult();
+        log.Write($"panel: {(result.Ok ? "installed" : "NOT installed")}: {result.Message}");
+        if (OperatingSystem.IsWindows())
+        {
+            var text = result.Ok ? result.Message
+                : result.Message + "\n\nPaneli daha sonra Orbit > Ayarlar > Premiere paneli > 'Paneli kur' ile yeniden deneyebilirsiniz.";
+            Native.MessageBox(0, text, "Orbit", (result.Ok ? Native.MB_ICONINFORMATION : Native.MB_ICONERROR) | Native.MB_TOPMOST);
+        }
+        else
+        {
+            Console.WriteLine(result.Message);
+        }
+        return result.Ok ? 0 : 1;
     }
 
     private static void ListenForShowRequests()

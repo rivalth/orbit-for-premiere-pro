@@ -13,7 +13,9 @@ kendi kısayoluyla gönderilir; bunlar için panelin açık olması gerekmez.
 ## Kullanım
 
 1. `OrbitSetup-<sürüm>-win-x64.exe` ile kurun (yönetici izni gerekmez). Son sayfada
-   **Premiere Pro panelini kur** işaretliyse Creative Cloud paneli kurar.
+   **Premiere Pro panelini kur** işaretliyse Orbit, Creative Cloud'un eklenti yükleyicisiyle paneli kurar
+   ve sonucu bir pencerede söyler (yönetici izni isteyebilir). Sonra Premiere'i yeniden başlatın.
+   Kurulmadıysa **Ayarlar > Premiere paneli > Paneli Premiere'e kur** ile tekrar deneyin.
 2. Orbit açılınca **Premiere paneli** sekmesinde 6 haneli bir kod görürsünüz. Premiere'de
    **Pencere > UXP Eklentileri > Orbit** panelini açın, kodu yazıp **Bağlan**'a basın. Bir kez yeterli.
 3. Premiere öndeyken **1'in solundaki tuşu** (Türkçe Q'da `"`) ya da **sağ tıkı** basılı tutun,
@@ -43,6 +45,16 @@ settings.json'da da değiştirin.
 | Eşleşmiş paneller | `%APPDATA%\Orbit\paired-panels.txt` |
 | Günlük (son 7 gün) | `%LOCALAPPDATA%\Orbit\logs\orbit-YYYYMMDD.log` |
 | Windows ile başlat | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `Orbit` (kurulum sihirbazıyla aynı değer) |
+
+### Panel görünmüyorsa
+
+1. Premiere Pro sürümü 25.6 veya üstü mü? (Help > About Premiere Pro)
+2. Orbit > Ayarlar > Premiere paneli > **Kurulu mu?** ne diyor? Kurulu değilse **Paneli Premiere'e kur**.
+3. Creative Cloud masaüstü uygulamasında **Eklentiler (Stock ve Pazar Yeri > Eklentiler)** listesinde Orbit var mı?
+4. Premiere'i tamamen kapatıp açtıktan sonra **Window > UXP Plugins > Orbit**.
+5. Hâlâ yoksa: `Orbit-<sürüm>.ccx` dosyasının kopyasının uzantısını `.zip` yapıp ayıklayın, UXP Developer Tool >
+   Add Plugin ile içindeki `manifest.json`'u seçip Load deyin (Premiere'de Developer Mode açık olmalı).
+   Günlükteki `panel:` satırlarını issue'ya ekleyin.
 
 ## settings.json
 
