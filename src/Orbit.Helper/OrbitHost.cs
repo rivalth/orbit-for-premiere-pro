@@ -58,6 +58,12 @@ public sealed class OrbitHost : IAsyncDisposable
         Platform.Hook.Start();
         await Bridge.StartAsync(Settings.Current.Bridge.Port);
 
+        // Record in the log whether the Premiere panel is installed: the first thing to check when it is missing.
+        if (PanelInstaller.AgentPath is null && Platform.IsWindows)
+            Log.Write("panel: Creative Cloud's plugin installer was not found; the panel cannot be installed from Orbit");
+        else if (Platform.IsWindows)
+            _ = Task.Run(async () => Log.Write($"panel: installed in Creative Cloud = {(await PanelInstaller.IsInstalledAsync(Log))?.ToString() ?? "unknown"}"));
+
         // Windows silently drops a low-level hook that was too slow once; this notices and reinstalls it.
         _healthTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => Platform.Hook.CheckHealth());
         _healthTimer.Start();

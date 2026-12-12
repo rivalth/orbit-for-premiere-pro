@@ -5,7 +5,7 @@ using System.Text;
 namespace Orbit.Helper.Platform;
 
 [SupportedOSPlatform("windows")]
-internal static class Native
+public static class Native
 {
     public const int WH_KEYBOARD_LL = 13;
     public const int WH_MOUSE_LL = 14;
@@ -119,6 +119,13 @@ internal static class Native
         public uint type;
         public InputUnion u;
     }
+
+    public const uint MB_ICONERROR = 0x10;
+    public const uint MB_ICONINFORMATION = 0x40;
+    public const uint MB_TOPMOST = 0x40000;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int MessageBox(nint hWnd, string text, string caption, uint type);
 
     [DllImport("user32.dll", SetLastError = true)]
     public static extern nint SetWindowsHookEx(int idHook, HookProc lpfn, nint hMod, uint dwThreadId);

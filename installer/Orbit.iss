@@ -64,8 +64,8 @@ english.AutoStart=Start Orbit when I sign in to Windows
 turkish.AutoStart=Windows'ta oturum açınca Orbit'i başlat
 english.StartupGroup=Startup:
 turkish.StartupGroup=Başlangıç:
-english.InstallPanel=Install the Premiere Pro panel (opens Creative Cloud)
-turkish.InstallPanel=Premiere Pro panelini kur (Creative Cloud açılır)
+english.InstallPanel=Install the Premiere Pro panel (needs the Creative Cloud app)
+turkish.InstallPanel=Premiere Pro panelini kur (Creative Cloud uygulaması gerekir)
 
 [Tasks]
 Name: "autostart"; Description: "{cm:AutoStart}"; GroupDescription: "{cm:StartupGroup}"
@@ -83,8 +83,9 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Orbit"; ValueData: """{app}\{#AppExe}"" --tray"; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
-; Opening the .ccx hands it to Creative Cloud, which installs the UXP plugin.
-Filename: "{app}\plugin\Orbit.ccx"; Description: "{cm:InstallPanel}"; Flags: shellexec postinstall skipifsilent skipifdoesntexist runasoriginaluser
+; Orbit.exe --install-panel runs Creative Cloud's plugin installer (UPIA) on plugin\Orbit.ccx
+; and shows whether it worked. Simply opening the .ccx failed silently for testers.
+Filename: "{app}\{#AppExe}"; Parameters: "--install-panel"; Description: "{cm:InstallPanel}"; Flags: postinstall skipifsilent waituntilterminated runasoriginaluser
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]

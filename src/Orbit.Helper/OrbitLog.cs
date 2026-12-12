@@ -47,6 +47,7 @@ public sealed class OrbitLog
             try { File.AppendAllText(FilePath, line + Environment.NewLine); }
             catch (IOException) { /* never let logging take the app down */ }
         }
-        Dispatcher.UIThread.Post(() => Line?.Invoke(line));
+        // No listener before the UI exists (e.g. Orbit.exe --install-panel runs without a window).
+        if (Line is not null) Dispatcher.UIThread.Post(() => Line?.Invoke(line));
     }
 }
