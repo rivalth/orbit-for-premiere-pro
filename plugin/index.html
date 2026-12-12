@@ -5,6 +5,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="top">
   <section class="row">
     <span id="status" class="status off">Bağlı değil</span>
   </section>
@@ -17,7 +18,10 @@
     <button class="tab active" data-tab="beats">Ritim marker</button>
     <button class="tab" data-tab="probes">Tanılama</button>
   </section>
+  </div>
 
+  <!-- Everything below the tabs scrolls; UXP panels do not scroll the body by themselves. -->
+  <div id="scroll" class="scroll">
   <!-- ===================================================== Beat markers -->
   <div id="tab-beats" class="tabpage">
     <section class="card">
@@ -171,6 +175,8 @@
   </div>
 
   <pre id="log"></pre>
+  </div>
+
   <script src="main.js"></script>
   <script src="beats.js"></script>
 </body>

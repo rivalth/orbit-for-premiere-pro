@@ -1,4 +1,9 @@
-body { color: #ddd; font-size: 12px; padding: 8px; }
+/* Fixed header (status, pairing, tabs) and a scrolling area below it. UXP does not scroll
+   <body>, so the panel is a full-height flex column and only #scroll overflows. */
+html, body { height: 100%; margin: 0; }
+body { color: #ddd; font-size: 12px; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.top { flex: 0 0 auto; padding: 8px 8px 0 8px; }
+.scroll { flex: 1 1 auto; min-height: 0; overflow-y: scroll; padding: 0 8px 8px 8px; }
 .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
 .row.wrap { flex-wrap: wrap; }
 .grid { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
@@ -11,6 +16,7 @@ input { flex: 1; }
 #log { white-space: pre-wrap; font-size: 11px; height: 140px; overflow: auto; background: #1e1e1e; padding: 6px; margin: 0; }
 
 .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.tabs, .row { flex-shrink: 0; }
 .tab { flex: 1; opacity: 0.6; }
 .tab.active { opacity: 1; border-bottom: 2px solid #6fa8ff; }
 .hidden { display: none; }
