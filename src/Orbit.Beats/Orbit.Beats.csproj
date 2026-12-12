@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Orbit.Beats</RootNamespace>
+    <Description>Beat, bar and onset detection for Orbit's beat marker feature. Pure C#, no native code.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Both MIT. NLayer: managed MP3 decoder (all platforms). NAudio.Wasapi: Media Foundation reader (Windows only, guarded at runtime). -->
+    <PackageReference Include="NLayer" Version="3.0.1" />
+    <PackageReference Include="NAudio.Wasapi" Version="3.3.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orbit.Beats.Tests" />
+  </ItemGroup>
+</Project>

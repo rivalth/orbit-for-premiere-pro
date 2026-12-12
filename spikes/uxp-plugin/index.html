@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <section class="row">
+    <span id="status" class="status off">Bağlı değil</span>
+  </section>
+  <section class="row">
+    <input id="code" type="text" maxlength="6" placeholder="Eşleştirme kodu" />
+    <button id="connect">Bağlan</button>
+  </section>
+
+  <section class="tabs">
+    <button class="tab active" data-tab="beats">Ritim marker</button>
+    <button class="tab" data-tab="probes">Denemeler</button>
+  </section>
+
+  <!-- ===================================================== Beat markers -->
+  <div id="tab-beats" class="tabpage">
+    <section class="card">
+      <div class="row">
+        <button id="bt-pick" class="cta">Seçili müzik klibini al</button>
+      </div>
+      <div id="bt-clip" class="muted">Timeline'da bir müzik klibi seçip düğmeye basın.</div>
+    </section>
+
+    <section class="card">
+      <div class="head">Marker</div>
+      <div class="field">
+        <label>Neye göre</label>
+        <select id="bt-source">
+          <option value="beats">Her vuruş</option>
+          <option value="bars">Ölçü başları</option>
+          <option value="onsets">Transient (her darbe)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sıklık</label>
+        <span class="inline">her <input id="bt-every" type="number" min="1" max="64" value="1" class="num" />. noktada,
+        başlangıç <input id="bt-start" type="number" min="0" max="63" value="0" class="num" /></span>
+      </div>
+      <div class="field grid-only">
+        <label>Ara vuruş</label>
+        <select id="bt-subdiv">
+          <option value="1">Yok</option>
+          <option value="2">1/2 (sekizlik)</option>
+          <option value="3">1/3 (triole)</option>
+          <option value="4">1/4 (onaltılık)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Kaydırma <span id="bt-offset-val" class="val">0 ms</span></label>
+        <input id="bt-offset" type="range" min="-250" max="250" step="5" value="0" />
+      </div>
+      <div class="field grid-only">
+        <label>Zayıf vuruşları atla <span id="bt-minstr-val" class="val">%0</span></label>
+        <input id="bt-minstr" type="range" min="0" max="100" step="5" value="0" />
+      </div>
+      <div class="field onset-only">
+        <label>Hassasiyet <span id="bt-sens-val" class="val">50</span></label>
+        <input id="bt-sens" type="range" min="0" max="100" step="5" value="50" />
+      </div>
+      <div class="field">
+        <label>En az aralık</label>
+        <span class="inline"><input id="bt-mingap" type="number" min="0" max="10000" step="10" value="0" class="num" /> ms</span>
+      </div>
+      <div class="field">
+        <label>Nereye</label>
+        <select id="bt-range">
+          <option value="clip">Klibin tamamı</option>
+          <option value="inout">Sekans In/Out arası</option>
+          <option value="playhead">Playhead'den sonrası</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Marker türü</label>
+        <select id="bt-target">
+          <option value="sequence">Sekans marker'ı</option>
+          <option value="clip">Klip marker'ı (müzikle birlikte taşınır)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="check"><input id="bt-replace" type="checkbox" checked /> Eklemeden önce eski Orbit ritim marker'larını sil</label>
+      </div>
+      <div class="field">
+        <label>İsim</label>
+        <input id="bt-name" type="text" value="{bar}.{beat}" title="{n} sıra no, {bar} ölçü, {beat} vuruş, {bpm}, {time}" />
+      </div>
+      <div class="field">
+        <label>Renk</label>
+        <span class="inline">
+          <select id="bt-color" class="color"></select>
+          ölçü başı <select id="bt-dcolor" class="color"></select>
+        </span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="head clickable" id="bt-adv-toggle">Analiz ayarları ▸</div>
+      <div id="bt-adv" class="hidden">
+        <div class="field">
+          <label>Tempo</label>
+          <span class="inline">
+            <select id="bt-bpm-mode"><option value="auto">Otomatik</option><option value="fixed">Sabit BPM</option></select>
+            <input id="bt-bpm" type="number" min="20" max="400" step="0.01" value="120" class="num wide" />
+          </span>
+        </div>
+        <div class="field">
+          <label>Arama aralığı</label>
+          <span class="inline"><input id="bt-minbpm" type="number" value="60" class="num" /> – <input id="bt-maxbpm" type="number" value="200" class="num" /> BPM</span>
+        </div>
+        <div class="field">
+          <label>Odak</label>
+          <select id="bt-focus">
+            <option value="full">Tüm frekanslar</option>
+            <option value="low">Bas / kick</option>
+            <option value="high">Trampet / hi-hat</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Ölçü</label>
+          <span class="inline"><input id="bt-bpb" type="number" min="1" max="16" value="4" class="num" /> vuruş
+          · "1" i kaydır <button id="bt-shift-dec" class="mini">−</button><span id="bt-shift-val">0</span><button id="bt-shift-inc" class="mini">+</button></span>
+        </div>
+        <div class="field">
+          <label>Ritme bağlılık <span id="bt-tight-val" class="val">400</span></label>
+          <input id="bt-tight" type="range" min="50" max="2000" step="50" value="400" />
+        </div>
+        <div class="field">
+          <label class="check"><input id="bt-grid" type="checkbox" /> Kusursuz eşit ızgara (elektronik / klik ile kaydedilmiş müzik)</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div id="bt-summary" class="summary muted">Henüz analiz yok.</div>
+      <div id="bt-cands" class="row wrap"></div>
+      <div class="row">
+        <button id="bt-analyze">Analiz et / önizle</button>
+        <button id="bt-apply" class="cta" disabled>Marker ekle</button>
+      </div>
+      <div class="row">
+        <button id="bt-clear">Orbit marker'larını sil</button>
+      </div>
+      <div class="row">
+        <select id="bt-presets"><option value="">Ön ayarlar…</option></select>
+        <button id="bt-preset-del" class="mini wide">Sil</button>
+      </div>
+      <div class="row">
+        <input id="bt-preset-name" type="text" placeholder="Ön ayar adı" />
+        <button id="bt-preset-save" class="mini wide">Kaydet</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================== Spike probes -->
+  <div id="tab-probes" class="tabpage hidden">
+    <section class="grid">
+      <button data-probe="probe.all">Tüm problar</button>
+      <button data-probe="env.info">Sürüm bilgisi</button>
+      <button data-probe="effects.list">Efektleri listele</button>
+      <button data-probe="selection.info">Seçim bilgisi</button>
+      <button data-probe="motion.inspect">Motion oku</button>
+      <button data-probe="pip.apply">PiP sağ üst</button>
+      <button data-probe="markers.addAtPlayhead">Marker ekle</button>
+      <button data-probe="export.frame">Kare dışa aktar</button>
+    </section>
+  </div>
+
+  <pre id="log"></pre>
+  <script src="main.js"></script>
+  <script src="beats.js"></script>
+</body>
+</html>
