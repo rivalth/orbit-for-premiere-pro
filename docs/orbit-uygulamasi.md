@@ -52,9 +52,9 @@ settings.json'da da değiştirin.
 2. Orbit > Ayarlar > Premiere paneli > **Kurulu mu?** ne diyor? Kurulu değilse **Paneli Premiere'e kur**.
 3. Creative Cloud masaüstü uygulamasında **Eklentiler (Stock ve Pazar Yeri > Eklentiler)** listesinde Orbit var mı?
 4. Premiere'i tamamen kapatıp açtıktan sonra **Window > UXP Plugins > Orbit**.
-5. Hâlâ yoksa: `Orbit-<sürüm>.ccx` dosyasının kopyasının uzantısını `.zip` yapıp ayıklayın, UXP Developer Tool >
-   Add Plugin ile içindeki `manifest.json`'u seçip Load deyin (Premiere'de Developer Mode açık olmalı).
-   Günlükteki `panel:` satırlarını issue'ya ekleyin.
+5. Hâlâ yoksa: **Ayarlar > Premiere paneli > Manifest klasörünü aç** (ya da sürüm sayfasındaki
+   `Orbit-panel-<sürüm>.zip`'i ayıklayın). UXP Developer Tool > Add Plugin ile o `manifest.json`'u seçip Load deyin
+   (Premiere'de Developer Mode açık olmalı). Günlükteki `panel:` satırlarını issue'ya ekleyin.
 
 ## settings.json
 

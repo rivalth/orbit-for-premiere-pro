@@ -61,6 +61,11 @@ if (Test-Path (Join-Path $pluginPath "manifest.json")) {
   Compress-Archive -Path (Join-Path $pluginStage "*") -DestinationPath $ccxZip -Force
   Move-Item $ccxZip "$stage/plugin/Orbit.ccx"
   Copy-Item "$stage/plugin/Orbit.ccx" (Join-Path $dist "Orbit-$Version.ccx")
+
+  # The same panel unpacked, for UXP Developer Tool (Add Plugin > manifest.json) when the
+  # Creative Cloud install does not work: installed as {app}\panel and attached to releases.
+  Copy-Item $pluginStage "$stage/panel" -Recurse
+  Compress-Archive -Path (Join-Path $pluginStage "*") -DestinationPath (Join-Path $dist "Orbit-panel-$Version.zip") -Force
 } else {
   Write-Warning "No $PluginDir/manifest.json; the installer will not include the Premiere Pro panel."
 }
