@@ -1,0 +1,39 @@
+{
+  "id": "io.github.rivalth.orbit.spike",
+  "name": "Orbit Spike",
+  "version": "0.0.1",
+  "main": "index.html",
+  "manifestVersion": 5,
+  "host": {
+    "app": "premierepro",
+    "minVersion": "25.6.0"
+  },
+  "requiredPermissions": {
+    "localFileSystem": "request",
+    "network": {
+      "domains": [
+        "ws://127.0.0.1:52741",
+        "ws://localhost:52741",
+        "http://127.0.0.1:52741",
+        "http://localhost:52741"
+      ]
+    }
+  },
+  "entrypoints": [
+    {
+      "id": "orbitSpikePanel",
+      "type": "panel",
+      "label": { "default": "Orbit Spike" },
+      "minimumSize": { "width": 260, "height": 300 },
+      "maximumSize": { "width": 2000, "height": 2000 },
+      "preferredDockedSize": { "width": 320, "height": 480 },
+      "preferredFloatingSize": { "width": 360, "height": 520 },
+      "icons": [
+        { "width": 23, "height": 23, "path": "icons/orbit.svg", "scale": [1, 2], "theme": ["all"] }
+      ]
+    }
+  ],
+  "icons": [
+    { "width": 48, "height": 48, "path": "icons/orbit.svg", "scale": [1, 2], "theme": ["all"], "species": ["pluginList"] }
+  ]
+}

@@ -1,0 +1,10 @@
+body { color: #ddd; font-size: 12px; padding: 8px; }
+.row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.grid { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.grid button { flex: 1 1 45%; }
+input { flex: 1; }
+.status { padding: 2px 8px; border-radius: 8px; }
+.status.off { background: #5a2a2a; }
+.status.wait { background: #5a4a2a; }
+.status.on { background: #2a5a35; }
+#log { white-space: pre-wrap; font-size: 11px; height: 260px; overflow: auto; background: #1e1e1e; padding: 6px; margin: 0; }

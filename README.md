@@ -104,6 +104,7 @@ Ideas, bug reports and pull requests are welcome. Please read
 src/         Windows helper app (C# / .NET)
 plugin/      Premiere Pro UXP plugin
 installer/   Inno Setup script for the Windows installer
+spikes/      Throwaway technical spikes run before the real app (see spikes/README.md)
 build/       Packaging script used by CI and releases
 docs/        Design notes
 .github/     CI and release workflows
