@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and package (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build and test (when code exists)
+        shell: pwsh
+        run: |
+          $sln = Get-ChildItem -Path . -Filter *.sln* -Recurse -Depth 2 | Select-Object -First 1
+          if ($sln) {
+            dotnet build $sln.FullName -c Release
+            dotnet test  $sln.FullName -c Release --no-build
+          } else {
+            Write-Host "No solution file yet; skipping build and tests."
+          }
+
+      - name: Package (installer smoke test)
+        shell: pwsh
+        run: ./build/package.ps1 -Version "0.0.0-ci.${{ github.run_number }}" -AllowMissingHelper
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbit-ci-${{ github.run_number }}
+          path: out/dist/
+          retention-days: 7

@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in Orbit does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: orbit-version
+    attributes:
+      label: Orbit version
+      placeholder: e.g. 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: premiere-version
+    attributes:
+      label: Premiere Pro version
+      placeholder: e.g. 25.6
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      placeholder: e.g. Windows 11 24H2
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, logs or layout file
