@@ -9,6 +9,7 @@ Bu klasör, asıl uygulamaya başlamadan önce üç belirsizliği kapatmak için
 | **1. Yerel köprü** | UXP eklentisi `ws://127.0.0.1` adresindeki yardımcıya bağlanabiliyor mu? Panel kapalıyken eklenti çalışmaya devam ediyor mu? | `Orbit.Spikes.Bridge` + `uxp-plugin` |
 | **2. Premiere API** | 3. parti efektler listede mi? Efekt/geçiş ekleme, Motion ile PiP, sessiz kare dışa aktarma, yüzlerce marker tek adımda çalışıyor mu? | `uxp-plugin` (panel düğmeleri veya köprü konsolu) |
 | **4. Ritim marker** | Seçili müzik klibinin dosyası okunup analiz edilebiliyor mu? Yüzlerce marker doğru yere, tek geri alma adımında ekleniyor mu? | `Orbit.Beats` + `Orbit.Spikes.Bridge` + `uxp-plugin` ("Ritim marker" sekmesi) |
+| **5. Efekt presetleri** | Premiere'de kayıtlı bir efekt preseti tekerlekten tek hareketle seçili kliplere uygulanabiliyor mu? | `Orbit.Spikes.Core/EffectPresets.cs` + köprü + `uxp-plugin` + tekerlek |
 | **3. Tekerlek ve kısayol** | Basılı tuş / basılı sağ tık yakalanıyor mu? Tekerlek odağı Premiere'den çalmadan açılıyor mu? Gönderilen kısayolu Premiere doğru panelde ve Türkçe klavyede doğru tuşla alıyor mu? | `Orbit.Spikes.Wheel` |
 
 Ortak mantık (tekerlek geometrisi, kısayol ayrıştırma, JSON-RPC) `Orbit.Spikes.Core` içinde,
@@ -50,6 +51,39 @@ Her iki program da gönderilebilir bir günlük dosyası yazar (yolu ilk satırd
 `%TEMP%\orbit-spike-bridge-*.log`, `%TEMP%\orbit-spike3-*.log` (Mac'te `$TMPDIR`).
 Test bitince bu dosyaları paylaşmanız yeterli.
 
+## Efekt presetleri nasıl uygulanıyor
+
+Premiere efekt presetlerine klavye kısayolu atanamıyor ve UXP API'de (27.0 dahil) "preset uygula"
+çağrısı yok. Bu yüzden Orbit presetin kendisini okuyor:
+
+1. Köprü, Premiere'in preset dosyasını okur:
+   `Belgeler/Adobe/Premiere Pro/<sürüm>/Profile-<kullanıcı>/Effect Presets and Custom Items.prfpset`
+   (Windows ve Mac'te aynı yer; en yeni sürüm seçilir). Dışa aktarılmış tek bir `.prfpset` de olur.
+2. Bu XML dosyasında her efektin match name'i ve tüm parametre değerleri, keyframe'leri vardır.
+   Köprü bunları JSON olarak eklentiye gönderir.
+3. Eklenti seçili her video klibe efektleri ekler ve değerleri **tek geri alma adımında** ayarlar.
+   Motion, Opacity gibi her klipte zaten olan efektlerde yeni kopya eklemez, mevcut olanı değiştirir.
+
+**Aktarılamayanlar** (UXP buna izin vermiyor): Lumetri eğrileri, LUT/Look dosyası seçimi ve bazı
+3. parti eklentilerin özel arayüz verileri. Köprü bunları uygulamadan önce `WARN` satırında ve
+`presetinfo` çıktısında `NOT APPLIED` olarak adıyla yazar; sessizce atlanmaz.
+
+Köprü komutları:
+
+```text
+presets [filtre]        presetleri listele (klasör/ad ve içindeki efektler)
+presetinfo <ad>         presetin içeriği; uygulanamayacak değerler "NOT APPLIED"
+preset <ad>             seçili kliplere uygula
+pin <ad> / unpin <ad>   tekerleğin "Presetler" düzenine ekle / çıkar (en fazla 12)
+pins                    sabitlenmiş presetler
+presetfile <yol>        başka bir .prfpset kullan (veya köprüyü --presets <yol> ile başlatın)
+```
+
+`pin` ile eklenen presetler, tekerlek bir sonraki açılışında fare tekerleğiyle geçilen yeni bir
+**Presetler** düzeninde görünür. Preset dilimi kısayol göndermez: tekerlek köprüye
+(`127.0.0.1`, uygulama verisindeki rastgele belirteçle) "bu preseti uygula" der, köprü de eklentiye.
+Bu yüzden köprü açık ve panel bağlı olmalıdır.
+
 ## Mac'te yapılabilecek testler
 
 1. **Deneme 1 (Mac tarafı):** Köprüyü çalıştırın, eklentiyi yükleyin, panelde kodu girip **Bağlan**.
@@ -61,6 +95,9 @@ Test bitince bu dosyaları paylaşmanız yeterli.
 4. **Deneme 3 arayüzü:** `--demo` ile veya **Tekerleği fare ile dene** düğmesiyle tekerleği açın;
    fareyle dilim seçin, tekerlek düğmesiyle düzen değiştirin, Esc ile iptal edin. Kısayollar Mac'te
    gönderilmez, günlüğe `[mock] would send ...` yazılır.
+
+5. **Deneme 5 tamamen Mac'te yapılabilir:** Aşağıdaki "Deneme 5" listesi aynen geçerli. Tekerlek
+   sahte modda da preset dilimini köprüye gönderir; yani tekerlekten preset uygulamak da Mac'te denenebilir.
 
 ## Windows test listesi
 
@@ -137,6 +174,28 @@ marker'larda tık sesi ekler; dinleyerek kontrol edebilirsiniz.
 - [ ] **Tuş testi** düğmesi: Not Defteri'ni öne alın, 3 sn içinde `;'\m` yazılmalı. Türkçe Q'da ne yazıldığını not edin.
 - [ ] **Yönetici testi:** Premiere'i "Yönetici olarak çalıştır" ile açın. Tekerlekten bir araç seçin: günlükte `ELEVATED` ve `UIPI` uyarısı çıkmalı, kısayol gitmemeli. (Beklenen davranış; amaç algılandığını görmek.)
 - [ ] Antivirüs / SmartScreen uyarısı çıktı mı? Çıktıysa metnini not edin.
+
+### Deneme 5: efekt presetleri
+
+Hazırlık: Premiere'de sık kullandığınız preseti hazır tutun. Ayrıca karşılaştırma için bir tane
+**basit** preset kaydedin (ör. Gaussian Blur 25 + Motion Scale 120 ve Position değişik) ve bir tane
+**animasyonlu** preset (ör. Scale için 2 keyframe). Kaydederken Preset Type'ı not edin (Scale / Anchor to In / Anchor to Out).
+
+- [ ] Köprü açılışında `Effect presets: ...prfpset` satırı doğru dosyayı gösteriyor. `presets` tüm presetlerinizi klasörleriyle listeliyor.
+- [ ] `presetinfo <ad>`: değerler Effect Controls'takiyle aynı mı? `NOT APPLIED` satırı var mı?
+- [ ] Bir klip seçip `preset <ad>`: efektler ekleniyor ve değerler Premiere'in kendi uygulamasıyla aynı. **Karşılaştırma:** aynı preseti Effects panelinden başka bir klibe sürükleyin, Effect Controls'u yan yana kontrol edin.
+- [ ] Köprü satırında `1 undo step(s)` mı `2 undo step(s)` mu yazıyor? **Tek Ctrl+Z** hepsini geri alıyor mu? (2 ise eklenti değerleri efekti ekledikten sonra ayarlamak zorunda kalmış demektir; not edin.)
+- [ ] `points=pixels` mı `normalized` mı? Position/Anchor Point değerleri doğru yerde mi?
+- [ ] Renk parametresi olan bir efekt (ör. Tint, Fill): renk doğru mu?
+- [ ] Animasyonlu preset: keyframe'ler klibin doğru yerinde mi (Scale tipinde klip boyuna yayılmalı, In tipinde baştan, Out tipinde sondan)? Hold/Bezier keyframe'ler aynı tipte mi?
+- [ ] Motion içeren preset: klibe **ikinci bir Motion eklenmeden** mevcut Motion değişiyor mu?
+- [ ] Birden fazla klip seçiliyken: hepsine uygulanıyor, yine tek Ctrl+Z.
+- [ ] 3. parti efekt içeren bir preset (varsa): uygulanıyor mu?
+- [ ] Lumetri preseti (varsa): temel ayarlar (Exposure, Contrast, Saturation...) geliyor mu? Eğri/LUT kısmı için uyarı görünüyor mu?
+- [ ] Premiere arayüzü Türkçe iken, İngilizce arayüzde kaydedilmiş bir preset (veya tersi) çalışıyor mu? `skipped` satırlarını paylaşın.
+- [ ] `pin <ad>`, sonra tekerleği açın, fare tekerleğiyle **Presetler** düzenine geçin, presete bırakın: klip seçiliyken uygulanıyor. Tekerlek günlüğünde `preset: '...' applied in ... ms` yazmalı. Ne kadar sürdüğünü not edin.
+- [ ] Köprü kapalıyken preset dilimi seçilince tekerlek günlüğünde anlaşılır bir hata çıkıyor, Premiere'de hiçbir şey olmuyor.
+- [ ] Premiere'de yeni bir preset kaydedin, köprüyü yeniden başlatmadan `presets`: yenisi listede.
 
 ### Test ortamı bilgisi
 

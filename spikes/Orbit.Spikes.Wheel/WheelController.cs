@@ -13,7 +13,9 @@ public sealed class WheelController
 {
     private readonly SpikePlatform _platform;
     private readonly SpikeLog _log;
-    private readonly IReadOnlyList<OrbitLayout> _layouts = SpikeLayouts.Default;
+    private readonly PresetClient _presets;
+    private IReadOnlyList<OrbitLayout> _layouts = SpikeLayouts.Default;
+    private DateTime _pinsStamp;
     private WheelWindow? _window;
     private int _layoutIndex;
     private PixelPoint _centrePx;
@@ -29,6 +31,8 @@ public sealed class WheelController
     {
         _platform = platform;
         _log = log;
+        _presets = new PresetClient(log);
+        ReloadPinnedPresets();
         var hook = platform.Hook;
         hook.OpenRequested += (p, src) => Dispatcher.UIThread.Post(() => Open(p, src));
         hook.Moved += p => Dispatcher.UIThread.Post(() => MoveScreen(p));
@@ -57,9 +61,23 @@ public sealed class WheelController
 
     private OrbitLayout CurrentLayout => _layouts[_layoutIndex];
 
+    /// <summary>Re-reads the pinned presets when the bridge's 'pin' command changed the file.</summary>
+    private void ReloadPinnedPresets()
+    {
+        var path = SpikeFiles.PinnedPresetsFile;
+        var stamp = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : default;
+        if (stamp == _pinsStamp) return;
+        _pinsStamp = stamp;
+        var pinned = SpikeFiles.ReadPinned();
+        _layouts = SpikeLayouts.WithPresets(pinned);
+        _layoutIndex = Math.Min(_layoutIndex, _layouts.Count - 1);
+        _log.Write(pinned.Count == 0 ? "presets: none pinned (bridge: pin <name>)" : $"presets: {pinned.Count} pinned -> layout 'Presetler'");
+    }
+
     public void Open(PixelPoint screenPoint, TriggerSource source)
     {
         if (_window is null || IsOpen) return;
+        ReloadPinnedPresets();
         _focusAtOpen = _platform.Foreground.Current();
         _openedAt = DateTime.UtcNow;
 
@@ -124,7 +142,14 @@ public sealed class WheelController
 
         var tool = CurrentLayout.Tools[index.Value];
         var front = _platform.Foreground.Current();
-        _log.Write($"wheel: picked '{tool.Label}' ({tool.Chord}) after {heldMs:0} ms; front={front.ProcessName} [{front.Elevation}]");
+        _log.Write($"wheel: picked '{tool.Label}' ({tool}) after {heldMs:0} ms; front={front.ProcessName} [{front.Elevation}]");
+        if (tool.PresetName is not null)
+        {
+            // No keys: the bridge and the UXP plugin apply it to the selected clips.
+            _ = _presets.ApplyAsync(tool.PresetName);
+            return;
+        }
+        if (tool.Chord is null) return;
         if (front.Elevation.StartsWith("ELEVATED") && !_platform.Foreground.OwnElevation.StartsWith("ELEVATED"))
             _log.Write("wheel: WARNING target runs as administrator and Orbit does not; Windows will block the keys (UIPI).");
 

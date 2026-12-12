@@ -2,7 +2,8 @@
 //
 // Spike 1: connect to the helper's local WebSocket, pair, send heartbeats so the
 //          helper can see whether the plugin keeps running with the panel closed.
-// Spike 2: probe the Premiere DOM calls Orbit depends on. Every probe can run
+// Spike 2: probe the Premiere DOM calls Orbit depends on.
+// Presets: apply an effect preset the helper parsed from a .prfpset file. Every probe can run
 //          from the panel buttons (no helper needed) or from the bridge console.
 //
 // Plain JavaScript, no build step: load this folder with UXP Developer Tool.
@@ -286,6 +287,293 @@ async function paramsOf(component) {
   return out;
 }
 
+// ---------------------------------------------------------------- effect presets
+//
+// Premiere has no shortcut and UXP has no API for effect presets, so the helper
+// parses the .prfpset file and sends its effects here as JSON (see
+// Orbit.Spikes.Core/EffectPresets.cs). This re-creates them with UXP calls.
+
+function pointOf(desc) {
+  if (!desc) return null;
+  if (Array.isArray(desc) && desc.length >= 2) return { x: desc[0], y: desc[1] };
+  if (typeof desc.x === "number" && typeof desc.y === "number") return desc;
+  return null;
+}
+
+// The preset stores points as 0..1 of the frame. UXP may use pixels: we decide per
+// parameter from its current value (a default like 960,540 means pixels).
+async function pointUnits(param, frame) {
+  let p = null;
+  try {
+    p = pointOf(describeValue(await param.getStartValue()));
+  } catch {
+    // keep normalized
+  }
+  return p && (Math.abs(p.x) > 2 || Math.abs(p.y) > 2)
+    ? { w: frame.width, h: frame.height, mode: "pixels" }
+    : { w: 1, h: 1, mode: "normalized" };
+}
+
+function presetValue(v, units) {
+  switch (v.kind) {
+    case "number":
+      return v.value;
+    case "bool":
+      return !!v.value;
+    case "point":
+      return makePoint(v.x * units.w, v.y * units.h);
+    case "color":
+      return new ppro.Color(v.r, v.g, v.b, v.a);
+    default:
+      throw new Error(`unknown value kind ${v.kind}`);
+  }
+}
+
+function sameValue(desc, v) {
+  if (v.kind === "number") return typeof desc === "number" && Math.abs(desc - v.value) < 1e-6;
+  if (v.kind === "bool") return desc === !!v.value;
+  return false;
+}
+
+// Premiere's raw interpolation codes in .prfpset (0 linear, 4 hold, 5+ bezier) are
+// read from sample files, not documented: the Windows test list checks them.
+function interpolationMode(code) {
+  const modes = (ppro.Constants && ppro.Constants.InterpolationMode) || ppro.InterpolationMode || {};
+  if (code === 4) return modes.HOLD;
+  if (code >= 5) return modes.BEZIER;
+  return modes.LINEAR;
+}
+
+// Keyframe offsets are relative to the preset's anchor; map them onto this clip
+// following the preset type chosen when it was saved (scale / in / out).
+function keyframeTicks(offset, comp, clip) {
+  let t = offset;
+  if (comp.anchorType === 0 && comp.durationTicks > 0) t = (offset * clip.durTicks) / comp.durationTicks;
+  else if (comp.anchorType === 2) t = clip.durTicks - (comp.durationTicks - offset);
+  return ppro.TickTime.createWithTicks(String(Math.round(clip.inTicks + t)));
+}
+
+// Finds the live parameter for a preset parameter: same index if the name and value
+// type agree, otherwise by name (the preset may come from another Premiere version).
+async function liveParams(component) {
+  const out = [];
+  for (let i = 0; i < component.getParamCount(); i++) {
+    const param = component.getParam(i);
+    let kind = "unknown";
+    try {
+      kind = valueKind(describeValue(await param.getStartValue()));
+    } catch {
+      // unreadable: do not rule it out
+    }
+    out.push({ param, kind, name: (param.displayName || "").trim() });
+  }
+  return out;
+}
+
+function valueKind(desc) {
+  if (typeof desc === "number") return "number";
+  if (typeof desc === "boolean") return "bool";
+  if (pointOf(desc)) return "point";
+  return "unknown";
+}
+
+// A number never goes into a checkbox and a point never into a slider, even if the
+// index says so: the index can shift between Premiere versions.
+function fits(entry, p) {
+  if (entry.kind === "unknown") return true;
+  if (p.value.kind === "color") return entry.kind === "unknown";
+  return entry.kind === p.value.kind;
+}
+
+function matchParam(live, p) {
+  const name = (p.name || "").trim();
+  const byIndex = live[p.index];
+  const nameOk = (l) => !name || !l.name || l.name === name;
+  if (byIndex && nameOk(byIndex) && fits(byIndex, p)) return byIndex.param;
+  const byName = name ? live.find((l) => l.name === name && fits(l, p)) : null;
+  return byName ? byName.param : null;
+}
+
+// Builds the actions that give `component` the preset's values. Nothing runs yet.
+async function presetParamActions(component, comp, clip, frame, report) {
+  const actions = [];
+  const live = await liveParams(component);
+  let set = 0;
+  for (const p of comp.params) {
+    if (p.unsupported) {
+      report.skipped.push(`${comp.displayName} / ${p.name.trim() || "#" + p.index}: ${p.unsupported}`);
+      continue;
+    }
+    if (!p.value) continue; // group headers and other layout-only controls
+    const param = matchParam(live, p);
+    const label = `${comp.displayName} / ${p.name.trim() || "#" + p.index}`;
+    if (!param) {
+      report.skipped.push(`${label}: no parameter with this name and value type on this effect`);
+      continue;
+    }
+    try {
+      const units = p.value.kind === "point" ? await pointUnits(param, frame) : null;
+      if (units) report.pointUnits = units.mode;
+      const keyframes = p.keyframes || [];
+      if (keyframes.length > 0 && (await param.areKeyframesSupported())) {
+        actions.push(param.createSetTimeVaryingAction(true));
+        for (const k of keyframes) {
+          const kf = param.createKeyframe(presetValue(k.value, units));
+          kf.position = keyframeTicks(k.offsetTicks, comp, clip);
+          actions.push(param.createAddKeyframeAction(kf));
+          const mode = interpolationMode(k.interpolation);
+          if (mode !== undefined) actions.push(param.createSetInterpolationAtKeyframeAction(kf.position, mode, true));
+          report.keyframes++;
+        }
+      } else {
+        if (param.isTimeVarying()) actions.push(param.createSetTimeVaryingAction(false));
+        actions.push(param.createSetValueAction(param.createKeyframe(presetValue(p.value, units)), true));
+      }
+      set++;
+    } catch (err) {
+      report.skipped.push(`${label}: ${err.message || err}`);
+    }
+  }
+  return { actions, set };
+}
+
+// One parameter whose preset value differs from the new effect's default: used to
+// check whether values set on a not-yet-added effect survived adding it.
+async function probeParam(component, comp) {
+  const live = await liveParams(component);
+  for (const p of comp.params) {
+    if (p.unsupported || !p.value || (p.value.kind !== "number" && p.value.kind !== "bool")) continue;
+    const param = matchParam(live, p);
+    if (!param) continue;
+    try {
+      const before = describeValue(await param.getStartValue());
+      if (!sameValue(before, p.value)) return p;
+    } catch {
+      // try the next one
+    }
+  }
+  return null;
+}
+
+async function applyPreset(preset) {
+  const { project, sequence } = await activeContext();
+  const items = await selectedVideoItems(sequence);
+  if (items.length === 0) throw new Error("Select at least one video clip");
+  const frame = await sequence.getFrameSize();
+  const t0 = Date.now();
+  const report = {
+    preset: preset.name,
+    clips: items.length,
+    effectsAdded: 0,
+    effectsEdited: 0,
+    paramsSet: 0,
+    keyframes: 0,
+    undoSteps: 0,
+    pointUnits: null,
+    skipped: [],
+  };
+
+  // 1. Prepare: create new effects (not added yet) and resolve built-in ones (Motion, Opacity...).
+  const jobs = [];
+  for (const item of items) {
+    const chain = await item.getComponentChain();
+    const clip = { inTicks: (await item.getInPoint()).ticksNumber, durTicks: (await item.getDuration()).ticksNumber };
+    for (const comp of preset.components) {
+      if (comp.intrinsic) {
+        const { component } = await findComponent(item, comp.matchName);
+        if (!component) report.skipped.push(`${comp.displayName}: not on this clip`);
+        else jobs.push({ add: false, item, chain, comp, clip, target: component });
+        continue;
+      }
+      try {
+        const created = await ppro.VideoFilterFactory.createComponent(comp.matchName);
+        jobs.push({ add: true, item, chain, comp, clip, target: created, probe: await probeParam(created, comp) });
+      } catch (err) {
+        report.skipped.push(`${comp.displayName} (${comp.matchName}): effect not installed? ${err.message || err}`);
+      }
+    }
+  }
+  if (jobs.length === 0) throw new Error(`Nothing to apply. ${report.skipped.join("; ")}`);
+
+  // 2. One undo step: set values on the new effects, then add them; edit built-in ones in place.
+  for (const job of jobs) {
+    const scratch = { skipped: [], keyframes: 0, pointUnits: null };
+    try {
+      const built = await presetParamActions(job.target, job.comp, job.clip, frame, scratch);
+      job.actions = built.actions;
+      job.set = built.set;
+      job.scratch = scratch;
+    } catch (err) {
+      job.actions = [];
+      job.set = 0;
+      job.scratch = scratch;
+      job.buildError = String(err.message || err);
+    }
+  }
+  const ok1 = transact(project, `Orbit: ${preset.name}`, () => {
+    const all = [];
+    for (const job of jobs) {
+      if (job.add) all.push(...job.actions, job.chain.createAppendComponentAction(job.target));
+      else all.push(...job.actions);
+    }
+    return all;
+  });
+  if (!ok1) throw new Error("Premiere rejected the transaction");
+  report.undoSteps = 1;
+
+  // 3. Did values set before adding survive? If not, set them on the added effects (second undo step).
+  const redo = [];
+  for (const job of jobs) {
+    if (!job.add) continue;
+    const chain = await job.item.getComponentChain();
+    const key = job.item;
+    const matches = [];
+    for (let i = 0; i < chain.getComponentCount(); i++) {
+      const c = chain.getComponentAtIndex(i);
+      if ((await c.getMatchName()) === job.comp.matchName) matches.push(c);
+    }
+    // New effects were appended in job order, so they are the last ones with this match name.
+    const addedHere = jobs.filter((j) => j.add && j.item === key && j.comp.matchName === job.comp.matchName);
+    const order = addedHere.indexOf(job);
+    job.added = matches[matches.length - addedHere.length + order];
+    let survived = !job.buildError;
+    if (survived && !job.probe && job.set > 0) report.unverified = (report.unverified || 0) + 1;
+    if (survived && job.probe && job.added) {
+      const param = matchParam(await liveParams(job.added), job.probe);
+      const now = param ? describeValue(await param.getStartValue()) : undefined;
+      survived = sameValue(now, job.probe.value);
+    }
+    if (!survived && job.added) redo.push(job);
+  }
+  if (redo.length > 0) {
+    for (const job of redo) {
+      job.scratch = { skipped: [], keyframes: 0, pointUnits: null };
+      const built = await presetParamActions(job.added, job.comp, job.clip, frame, job.scratch);
+      job.actions = built.actions;
+      job.set = built.set;
+    }
+    const ok2 = transact(project, `Orbit: ${preset.name} (values)`, () => redo.flatMap((j) => j.actions));
+    report.undoSteps = 2;
+    report.secondPass = { effects: redo.length, ok: ok2 };
+  }
+
+  for (const job of jobs) {
+    if (job.add) report.effectsAdded++;
+    else report.effectsEdited++;
+    report.paramsSet += job.set || 0;
+    report.keyframes += job.scratch.keyframes;
+    report.pointUnits = report.pointUnits || job.scratch.pointUnits;
+    for (const s of job.scratch.skipped) if (!report.skipped.includes(s)) report.skipped.push(s);
+    if (job.buildError) report.skipped.push(`${job.comp.displayName}: ${job.buildError}`);
+  }
+  report.ms = Date.now() - t0;
+  log(
+    `Preset '${preset.name}': ${report.effectsAdded} added, ${report.effectsEdited} edited, ${report.paramsSet} values, ` +
+      `${report.keyframes} keyframes, ${report.undoSteps} undo step(s), ${report.skipped.length} skipped`
+  );
+  return report;
+}
+
 const PROBES = {
   async "env.info"() {
     const info = {
@@ -478,6 +766,12 @@ const PROBES = {
       out.push(info);
     }
     return { count: out.length, items: out };
+  },
+
+  // Effect preset sent by the helper (parsed from a .prfpset file).
+  async "preset.apply"({ preset }) {
+    if (!preset || !Array.isArray(preset.components)) throw new Error("preset missing");
+    return applyPreset(preset);
   },
 
   // Runs every non-destructive probe and reports pass/fail for each.
