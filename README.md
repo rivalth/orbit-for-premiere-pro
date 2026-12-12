@@ -13,8 +13,8 @@ Hold a key, flick toward a slice, let go. Done.
 </div>
 
 > [!NOTE]
-> Orbit is in **early planning**. There is no downloadable build yet. Star or
-> watch the repo to hear about the first release.
+> Orbit is in **early testing**. The first app builds (tray helper, editing wheel,
+> Premiere panel) are being tested on Windows; expect rough edges.
 
 ---
 

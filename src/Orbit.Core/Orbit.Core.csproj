@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Orbit.Core</RootNamespace>
+    <Description>Orbit's platform-independent parts: shortcuts, wheel geometry, settings and layouts, effect preset parsing, JSON-RPC.</Description>
+  </PropertyGroup>
+</Project>

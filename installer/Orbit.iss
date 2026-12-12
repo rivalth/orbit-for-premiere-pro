@@ -1,4 +1,5 @@
-; Inno Setup script for Orbit for Premiere Pro (Windows installer).
+﻿; Inno Setup script for Orbit for Premiere Pro (Windows installer).
+; Saved as UTF-8 with BOM so the Turkish messages below compile correctly.
 ;
 ; Built by .github/workflows/release.yml. To build locally on Windows:
 ;   iscc /DAppVersion=0.1.0 /DSourceDir=..\out\stage installer\Orbit.iss
@@ -52,14 +53,22 @@ RestartApplications=yes
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-; SetupIconFile=..\assets\orbit.ico   (enable once an icon exists)
+SetupIconFile=..\assets\orbit.ico
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 
+[CustomMessages]
+english.AutoStart=Start Orbit when I sign in to Windows
+turkish.AutoStart=Windows'ta oturum açınca Orbit'i başlat
+english.StartupGroup=Startup:
+turkish.StartupGroup=Başlangıç:
+english.InstallPanel=Install the Premiere Pro panel (opens Creative Cloud)
+turkish.InstallPanel=Premiere Pro panelini kur (Creative Cloud açılır)
+
 [Tasks]
-Name: "autostart"; Description: "Start Orbit when I sign in to Windows"; GroupDescription: "Startup:"
+Name: "autostart"; Description: "{cm:AutoStart}"; GroupDescription: "{cm:StartupGroup}"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
@@ -75,8 +84,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 ; Opening the .ccx hands it to Creative Cloud, which installs the UXP plugin.
-Filename: "{app}\plugin\Orbit.ccx"; Description: "Install the Premiere Pro panel (opens Creative Cloud)"; Flags: shellexec postinstall skipifsilent skipifdoesntexist
-Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\plugin\Orbit.ccx"; Description: "{cm:InstallPanel}"; Flags: shellexec postinstall skipifsilent skipifdoesntexist runasoriginaluser
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]
 Filename: "{cmd}"; Parameters: "/C taskkill /IM {#AppExe} /F"; Flags: runhidden; RunOnceId: "KillOrbit"

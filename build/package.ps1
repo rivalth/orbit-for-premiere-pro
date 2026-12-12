@@ -48,7 +48,9 @@ if (Test-Path $helperPath) {
 $pluginPath = Join-Path $root $PluginDir
 if (Test-Path (Join-Path $pluginPath "manifest.json")) {
   $ccxZip = Join-Path $out "Orbit.zip"
-  Compress-Archive -Path "$pluginPath/*" -DestinationPath $ccxZip -Force
+  # manifest.json must sit at the root of the .ccx; the folder's README is for developers only.
+  $pluginFiles = Get-ChildItem $pluginPath | Where-Object Name -ne "README.md" | ForEach-Object FullName
+  Compress-Archive -Path $pluginFiles -DestinationPath $ccxZip -Force
   Move-Item $ccxZip "$stage/plugin/Orbit.ccx"
   Copy-Item "$stage/plugin/Orbit.ccx" (Join-Path $dist "Orbit-$Version.ccx")
 } else {

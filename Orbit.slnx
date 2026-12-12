@@ -1,9 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Orbit.Core/Orbit.Core.csproj" />
+    <Project Path="src/Orbit.Helper/Orbit.Helper.csproj" />
     <Project Path="src/Orbit.Beats/Orbit.Beats.csproj" />
     <Project Path="src/Orbit.Beats.Cli/Orbit.Beats.Cli.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Orbit.Core.Tests/Orbit.Core.Tests.csproj" />
     <Project Path="tests/Orbit.Beats.Tests/Orbit.Beats.Tests.csproj" />
   </Folder>
   <Folder Name="/spikes/">

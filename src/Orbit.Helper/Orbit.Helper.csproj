@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- The installer and the Run key expect Orbit.exe. -->
+    <AssemblyName>Orbit</AssemblyName>
+    <RootNamespace>Orbit.Helper</RootNamespace>
+    <Product>Orbit</Product>
+    <Description>Orbit for Premiere Pro: radial shortcut wheel helper (tray app)</Description>
+    <Version>0.1.0-dev</Version>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\orbit.ico</ApplicationIcon>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <!-- Single-file release build (build/package.ps1): compress the bundled runtime, roughly halves Orbit.exe. -->
+    <EnableCompressionInSingleFile Condition="'$(PublishSingleFile)' == 'true'">true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Kestrel for the loopback bridge the Premiere panel connects to. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\orbit.ico" LogicalName="orbit.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Orbit.Core\Orbit.Core.csproj" />
+    <ProjectReference Include="..\Orbit.Beats\Orbit.Beats.csproj" />
+  </ItemGroup>
+</Project>
