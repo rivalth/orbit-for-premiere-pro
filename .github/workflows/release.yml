@@ -54,9 +54,9 @@ jobs:
         shell: pwsh
         run: ./build/package.ps1 -Version "${{ steps.version.outputs.version }}"
 
-      # Test build of the technical spikes, shipped while the app is in early testing.
+      # Test build of the technical spikes, only for releases made before the app existed.
       - name: Build spike test package
-        if: hashFiles('spikes/Orbit.Spikes.Wheel/*.csproj') != ''
+        if: steps.version.outputs.has_helper != 'true' && hashFiles('spikes/Orbit.Spikes.Wheel/*.csproj') != ''
         shell: pwsh
         run: ./build/package-spikes.ps1 -Version "${{ steps.version.outputs.version }}" -OutDir out/dist
 

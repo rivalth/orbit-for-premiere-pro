@@ -48,9 +48,17 @@ if (Test-Path $helperPath) {
 $pluginPath = Join-Path $root $PluginDir
 if (Test-Path (Join-Path $pluginPath "manifest.json")) {
   $ccxZip = Join-Path $out "Orbit.zip"
-  # manifest.json must sit at the root of the .ccx; the folder's README is for developers only.
-  $pluginFiles = Get-ChildItem $pluginPath | Where-Object Name -ne "README.md" | ForEach-Object FullName
-  Compress-Archive -Path $pluginFiles -DestinationPath $ccxZip -Force
+  # Copy the plugin, leaving out the developer README, and stamp the release version
+  # (numeric part only; UXP manifests need x.y.z) so Creative Cloud sees upgrades.
+  $pluginStage = Join-Path $out "plugin-src"
+  New-Item -ItemType Directory -Force -Path $pluginStage | Out-Null
+  Get-ChildItem $pluginPath | Where-Object Name -ne "README.md" | Copy-Item -Destination $pluginStage -Recurse
+  $manifestPath = Join-Path $pluginStage "manifest.json"
+  $numericVersion = ($Version -split '-')[0]
+  (Get-Content $manifestPath -Raw) -replace '"version"\s*:\s*"[^"]*"', ('"version": "' + $numericVersion + '"') |
+    Set-Content $manifestPath -Encoding utf8NoBOM -NoNewline
+  # manifest.json must sit at the root of the .ccx.
+  Compress-Archive -Path (Join-Path $pluginStage "*") -DestinationPath $ccxZip -Force
   Move-Item $ccxZip "$stage/plugin/Orbit.ccx"
   Copy-Item "$stage/plugin/Orbit.ccx" (Join-Path $dist "Orbit-$Version.ccx")
 } else {
