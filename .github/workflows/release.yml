@@ -2,9 +2,15 @@ name: Release
 
 # Push a tag like v0.1.0 (or v0.2.0-beta.1 for a pre-release) to publish.
 # Release notes come from .github/release-notes/<tag>.md when that file exists.
+# Or run it from the Actions tab ("Run workflow") and type the tag; it is created on main.
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, e.g. v0.1.0-beta.1"
+        required: true
 
 permissions:
   contents: write
@@ -24,7 +30,10 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $v = "${{ github.ref_name }}".TrimStart("v")
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "Invalid tag: $tag" }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          $v = $tag.TrimStart("v")
           "version=$v" >> $env:GITHUB_OUTPUT
           "prerelease=$(if ($v -match '-') { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
           "has_helper=$(if (Test-Path src/Orbit.Helper/Orbit.Helper.csproj) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
@@ -66,10 +75,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "${{ github.ref_name }}"
+          $tag = "${{ steps.version.outputs.tag }}"
           $flags = @("--title", "Orbit ${{ steps.version.outputs.version }}")
           $notes = ".github/release-notes/$tag.md"
           if (Test-Path $notes) { $flags += @("--notes-file", $notes) } else { $flags += "--generate-notes" }
           if ("${{ steps.version.outputs.prerelease }}" -eq "true") { $flags += "--prerelease" }
-          gh release create $tag (Get-ChildItem out/dist/* -File | ForEach-Object FullName) @flags
+          gh release create $tag (Get-ChildItem out/dist/* -File | ForEach-Object FullName) @flags --target "${{ github.sha }}"
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
